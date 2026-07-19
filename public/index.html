@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0c0c0c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Growth Engine</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="login-screen" class="screen">
+    <div class="login-box">
+      <div class="login-logo"><span class="logo-mark">GE</span></div>
+      <h1>Growth Engine</h1>
+      <p class="login-sub">X content that actually works.</p>
+      <input type="password" id="password-input" placeholder="Password" autocomplete="current-password" autofocus>
+      <button id="login-btn" class="primary-btn">Enter →</button>
+      <p id="login-error" class="error-msg hidden"></p>
+    </div>
+  </div>
+
+  <div id="app-screen" class="screen hidden">
+
+    <header>
+      <div class="header-inner">
+        <span class="header-logo">Growth Engine</span>
+        <button id="logout-btn" class="ghost-btn" title="Logout">↩</button>
+      </div>
+    </header>
+
+    <nav class="tab-bar">
+      <button class="tab-btn active" data-tab="spark">SPARK</button>
+      <button class="tab-btn" data-tab="reply">REPLY</button>
+      <button class="tab-btn" data-tab="bank">BANK</button>
+      <button class="tab-btn" data-tab="long">PSYCH</button>
+      <button class="tab-btn" data-tab="naval">NAVAL</button>
+      <button class="tab-btn" data-tab="feed">FEED</button>
+    </nav>
+
+    <!-- ── SPARK ── -->
+    <div id="panel-spark" class="panel active">
+      <div class="panel-top">
+        <p class="panel-hint">5 original posts across proven viral formats. Hooks, contradictions, arguments. Optionally give it a direction.</p>
+        <div class="row">
+          <input type="text" id="spark-input" placeholder="Rough idea or topic (optional)" maxlength="200" autocomplete="off">
+          <button id="spark-btn" class="generate-btn">Go</button>
+        </div>
+        <div id="naval-status" class="status-line"></div>
+      </div>
+      <div id="spark-results" class="results-area"></div>
+    </div>
+
+    <!-- ── REPLY ── -->
+    <div id="panel-reply" class="panel hidden">
+      <div class="panel-top">
+        <p class="panel-hint">Paste any tweet. Get 5 replies that make their audience curious about you.</p>
+        <textarea id="reply-input" placeholder="Paste the tweet text here..." rows="3" maxlength="1000"></textarea>
+        <button id="reply-btn" class="generate-btn wide">Generate Replies</button>
+      </div>
+      <div id="reply-results" class="results-area"></div>
+    </div>
+
+    <!-- ── BANK ── -->
+    <div id="panel-bank" class="panel hidden">
+      <div class="panel-top">
+        <p class="panel-hint">Dump a rough thought. Get 3 polished versions across different viral structures.</p>
+        <textarea id="bank-input" placeholder="e.g. I learned more failing at VolTrack than any class taught me..." rows="3" maxlength="500"></textarea>
+        <button id="bank-btn" class="generate-btn wide">Polish It</button>
+      </div>
+      <div id="bank-results" class="results-area"></div>
+    </div>
+
+    <!-- ── PSYCH ── -->
+    <div id="panel-long" class="panel hidden">
+      <div class="panel-top">
+        <p class="panel-hint">3 posts applying real psychology concepts to building and ambition. Different concept every time. The kind that make people say "this explains everything."</p>
+        <div class="row">
+          <input type="text" id="long-input" placeholder="Topic or direction (optional — leave blank to surprise me)" maxlength="200" autocomplete="off">
+          <button id="long-btn" class="generate-btn">Go</button>
+        </div>
+      </div>
+      <div id="long-results" class="results-area"></div>
+    </div>
+
+    <!-- ── NAVAL ── -->
+    <div id="panel-naval" class="panel hidden">
+      <div class="panel-top">
+        <p class="panel-hint">Naval's latest posts sorted by recency. Tap any one — get 5 original standalone posts sparked by his take.</p>
+        <div id="naval-fetch-status" class="status-line"></div>
+        <button id="naval-refresh-btn" class="ghost-btn small-btn">↻ Refresh</button>
+      </div>
+      <div id="naval-tweets-list" class="results-area"></div>
+      <div id="naval-reply-panel" class="reply-panel hidden">
+        <div class="reply-panel-header">
+          <button id="naval-back-btn" class="ghost-btn">← Back</button>
+          <span class="reply-panel-title">Posts sparked by Naval</span>
+        </div>
+        <div id="selected-naval-tweet" class="selected-tweet-box"></div>
+        <div id="naval-reply-results" class="reply-panel-results"></div>
+      </div>
+    </div>
+
+    <!-- ── FEED ── -->
+    <div id="panel-feed" class="panel hidden">
+      <div class="panel-top">
+        <p class="panel-hint">Your following feed. Hit Scrape, tap any post, get 8 reply options — funny, combined, and BS-calling. Edit and send without leaving this app.</p>
+        <button id="feed-scrape-btn" class="generate-btn wide feed-generate-btn">Scrape Feed</button>
+        <div id="feed-status" class="status-line"></div>
+      </div>
+      <div id="feed-tweets-list" class="results-area"></div>
+
+      <!-- Feed reply panel — slides over the tweet list -->
+      <div id="feed-reply-panel" class="reply-panel hidden">
+        <div class="reply-panel-header">
+          <button id="feed-back-btn" class="ghost-btn">← Back</button>
+          <span class="reply-panel-title feed-panel-title">8 Replies</span>
+        </div>
+        <div id="feed-selected-tweet" class="selected-tweet-box feed-selected-box"></div>
+        <div id="feed-reply-results" class="reply-panel-results"></div>
+      </div>
+
+      <!-- Edit overlay — appears when user selects a reply to edit -->
+      <div id="feed-edit-overlay" class="feed-edit-overlay hidden">
+        <div class="feed-edit-inner">
+          <div class="feed-edit-header">
+            <button id="feed-edit-cancel" class="ghost-btn">← Back</button>
+            <span class="feed-edit-title">Edit Reply</span>
+          </div>
+          <div id="feed-edit-context" class="feed-edit-context"></div>
+          <textarea id="feed-edit-textarea" class="feed-edit-textarea" rows="5" maxlength="280" placeholder="Your reply..."></textarea>
+          <div id="feed-char-count" class="feed-char-count">280</div>
+          <div class="feed-edit-actions">
+            <button id="feed-open-btn" class="feed-open-btn">Open in X ↗</button>
+            <button id="feed-send-btn" class="feed-send-btn">Send Directly</button>
+          </div>
+          <div id="feed-send-status" class="feed-send-status hidden"></div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
