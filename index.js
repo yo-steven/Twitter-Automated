@@ -60,7 +60,7 @@ app.post("/api/logout", (req, res) => {
 app.get("/api/check", requireAuth, (req, res) => res.json({ ok: true }));
 
 // ─── Naval Tweets ──────────────────────────────────────────────────────────────
-const NAVAL_USER_ID = "745273";
+const fetchNavalTimeline = require("./naval-timeline");
 
 const NITTER_INSTANCES = [
   "https://nitter.poast.org",
@@ -105,35 +105,6 @@ async function fetchWithTimeout(url, options = {}, ms = 7000) {
     clearTimeout(id);
     throw e;
   }
-}
-
-async function tryTwitterApiIO() {
-  const key = process.env.twitterapiKEY;
-  if (!key) throw new Error("twitterapiKEY not set — skipping");
-  const res = await fetchWithTimeout(
-    `https://api.twitterapi.io/twitter/user/tweet_timeline?userId=${NAVAL_USER_ID}&count=15`,
-    { headers: { "X-API-Key": key } },
-    10000,
-  );
-  if (!res.ok) {
-    const txt = await res.text();
-    throw new Error(`twitterapi.io HTTP ${res.status}: ${txt.slice(0, 100)}`);
-  }
-  const data = await res.json();
-  if (data.status === "error")
-    throw new Error(`twitterapi.io error: ${data.message}`);
-  if (!Array.isArray(data.data?.tweets))
-    throw new Error(`Unexpected shape: ${JSON.stringify(data).slice(0, 150)}`);
-  const tweets = data.data.tweets
-    .filter((t) => !t.retweeted_tweet && t.text && t.text.length > 20)
-    .map((t) => ({
-      id: t.id || String(Math.random()),
-      text: t.text.replace(/https?:\/\/t\.co\/\S+/g, "").trim(),
-      date: t.createdAt || "",
-      source: "twitterapi.io",
-    }));
-  if (tweets.length === 0) throw new Error("No usable tweets");
-  return tweets;
 }
 
 async function tryTwitterScraper() {
@@ -207,24 +178,29 @@ async function tryNitterRSS(instance) {
 
 let tweetCache = null;
 let tweetCacheTime = 0;
+let navalInFlight = null;
 
 async function fetchNavalTweets() {
   if (tweetCache && Date.now() - tweetCacheTime < CACHE_TTL_MS)
     return tweetCache;
 
+  // A refresh and a tab load can overlap. Share a single lookup.
+  if (!navalInFlight) {
+    navalInFlight = loadNavalTweets().finally(() => {
+      navalInFlight = null;
+    });
+  }
+  return navalInFlight;
+}
+
+async function loadNavalTweets() {
   try {
-    console.log("[Naval] Trying twitterapi.io...");
-    const tweets = await tryTwitterApiIO();
-    console.log(`[Naval] ✅ twitterapi.io: ${tweets.length} tweets`);
-    const result = {
-      tweets,
-      method: "Live @naval (chronological via twitterapi.io)",
-    };
+    const result = await fetchNavalTimeline(fetchWithTimeout, process.env);
     tweetCache = result;
     tweetCacheTime = Date.now();
     return result;
   } catch (e) {
-    console.log(`[Naval] ❌ twitterapi.io: ${e.message}`);
+    console.log(`[Naval] ❌ timeline: ${e.message}`);
   }
 
   try {
@@ -233,7 +209,7 @@ async function fetchNavalTweets() {
     console.log(`[Naval] ✅ twitter-scraper: ${tweets.length} tweets`);
     const result = {
       tweets,
-      method: "Live @naval (top tweets — add twitterapiKEY for chronological)",
+      method: "Live @naval (top tweets)",
     };
     tweetCache = result;
     tweetCacheTime = Date.now();
